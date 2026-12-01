@@ -1,19 +1,24 @@
-# Manoj Kumar Lakkala — Portfolio
+# Manoj Kumar Lakkala Portfolio
 
 Personal portfolio hosted on GitHub Pages at [https://manojkumar132006.github.io](https://manojkumar132006.github.io).
 
-## Structure
+## Stack
 
-- `index.html` — Semantic HTML5 portfolio featuring Selected Systems, Experience, IEEE Research & Honors, Technical Stack, and Contact.
-- `styles.css` — Responsive obsidian/paper design system with dark & light themes.
-- `app.js` — Interactive domain filters, architecture specification modal, `⌘K` command palette, theme persistence, and subtle hero lattice canvas.
-- `favicon.svg` — Custom geometric SVG favicon.
-- `.nojekyll` — Disables Jekyll processing for direct static serving on GitHub Pages.
+- **Vite + React 19 + TypeScript**
+- **Motion (`motion/react`)** for spring transitions, `layoutId` shared navigation and filter pills, `AnimatePresence` modal choreography, scroll-linked progress, and cursor-reactive avatar framing
+- **Lucide React** for crisp vector UI icons
+- **GitHub Actions** (`.github/workflows/deploy.yml`) for automatic static builds to GitHub Pages
 
-## Local Preview
+## Development
 
 ```bash
-python3 -m http.server 4173
+npm install
+npm run dev
 ```
 
-Then open `http://localhost:4173`.
+## Production Build & Preview
+
+```bash
+npm run build
+npm run preview
+```

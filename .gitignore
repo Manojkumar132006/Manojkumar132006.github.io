@@ -1,0 +1,6 @@
+node_modules/
+dist/
+cook/
+tsconfig.tsbuildinfo
+.DS_Store
+*.log
