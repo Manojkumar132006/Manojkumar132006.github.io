@@ -1,4 +1,5 @@
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useReducedMotion, useSeen } from '../hooks';
 
 const SAMPLE = `# config/prod.env
 REGION=ap-south-1
@@ -42,9 +43,29 @@ export function scan(source: string): Part[] {
 
 export function SieveDemo() {
   const [source, setSource] = useState(SAMPLE);
+  /** How much of each secret is masked, 0 to 1. It sweeps across once, then keeps up with typing. */
+  const [masked, setMasked] = useState(0);
+  const paneRef = useRef<HTMLPreElement>(null);
+  const seen = useSeen(paneRef, 0.8);
+  const reduced = useReducedMotion();
   const inputId = useId();
   const parts = useMemo(() => scan(source), [source]);
   const found = parts.filter((p) => p.secret).length;
+
+  useEffect(() => {
+    if (!seen || masked >= 1) return;
+    if (reduced) {
+      setMasked(1);
+      return;
+    }
+    const id = window.setTimeout(() => setMasked((m) => m + 1 / 20), masked === 0 ? 450 : 34);
+    return () => window.clearTimeout(id);
+  }, [seen, masked, reduced]);
+
+  const hide = (text: string) => {
+    const done = Math.ceil(Math.min(1, masked) * text.length);
+    return maskSecret(text).slice(0, done) + text.slice(done);
+  };
 
   return (
     <div className="sieve">
@@ -57,14 +78,17 @@ export function SieveDemo() {
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"
-          onChange={(e) => setSource(e.target.value)}
+          onChange={(e) => {
+            setSource(e.target.value);
+            setMasked(1);
+          }}
         />
       </div>
       <div className="pane pane-dark">
         <p>After masking</p>
-        <pre aria-live="off">
+        <pre ref={paneRef} aria-live="off">
           {parts.map((p, i) =>
-            p.secret ? <mark key={i}>{maskSecret(p.text)}</mark> : <span key={i}>{p.text}</span>,
+            p.secret ? <mark key={i}>{hide(p.text)}</mark> : <span key={i}>{p.text}</span>,
           )}
         </pre>
       </div>

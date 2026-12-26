@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 
 const RANGE = 3.2;
 const STEP = 0.1;
@@ -32,9 +32,13 @@ export function LuckCurve() {
 
   return (
     <div className="luck">
-      <div className="luck-plot" aria-hidden="true">
+      <div className="luck-plot" data-reveal="figure" aria-hidden="true">
         {COLUMNS.map((c) => (
-          <i key={c.t} data-tail={Math.abs(c.t) > CUTOFF || undefined} style={{ height: `${c.height * 100}%` }} />
+          <i
+            key={c.t}
+            data-tail={Math.abs(c.t) > CUTOFF || undefined}
+            style={{ height: `${c.height * 100}%`, '--wait': `${Math.round(Math.abs(c.t) * 130)}ms` } as CSSProperties}
+          />
         ))}
         {RESULTS.map((r, i) => (
           <span
@@ -42,7 +46,7 @@ export function LuckCurve() {
             className="luck-mark"
             data-on={i === active || undefined}
             data-side={r.t < CUTOFF ? 'left' : 'right'}
-            style={{ left: at(r.t) }}
+            style={{ left: at(r.t), '--wait': `${620 + i * 130}ms` } as CSSProperties}
             onPointerEnter={() => setActive(i)}
           >
             <b>{r.t}</b>

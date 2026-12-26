@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { ArrowUpRight, Check, Copy } from 'lucide-react';
 import portrait from './assets/portrait.webp';
@@ -6,6 +6,7 @@ import { Avatar } from './components/Avatar';
 import { ContextField } from './components/ContextField';
 import { GuardianRecovery } from './components/GuardianRecovery';
 import { LuckCurve } from './components/LuckCurve';
+import { PixelPortrait } from './components/PixelPortrait';
 import { SieveDemo } from './components/SieveDemo';
 import { SkimView } from './components/SkimView';
 import { SpindleRun } from './components/SpindleRun';
@@ -28,6 +29,8 @@ import {
   type Entry,
   type View,
 } from './data/content';
+import { burst } from './motion/pixels';
+import { settle, watchReveals } from './motion/reveal';
 
 const INSTALL = 'brew install Manojkumar132006/tap/lattice';
 
@@ -56,6 +59,8 @@ export function App() {
     });
   }, []);
 
+  useLayoutEffect(() => (fullRef.current ? watchReveals(fullRef.current) : undefined), []);
+
   useEffect(() => {
     const sync = () => setView(readView());
     window.addEventListener('popstate', sync);
@@ -73,8 +78,11 @@ export function App() {
       const target = anchor ? document.getElementById(anchor) : null;
       if (target) target.scrollIntoView({ block: 'start', behavior: 'instant' });
       else window.scrollTo({ top: 0, behavior: 'instant' });
+      // The page folding open is the entrance, so what it opens on is already there.
+      settle(fullRef.current);
     };
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.documentElement.dataset.fold = next;
     if (document.startViewTransition && !still) document.startViewTransition(apply);
     else apply();
   }, []);
@@ -129,34 +137,30 @@ export function App() {
         <div ref={fullRef} hidden={skim}>
           <section id="overview" className="hero">
             <div className="hero-copy">
-              <h1>I take problems from idea to launch.</h1>
-              <p>
+              <h1 data-reveal="pixels">I take problems from idea to launch.</h1>
+              <p data-reveal="rise">
                 I'm {PROFILE.name}, a polymath and problem solver in Hyderabad. My work has cut what AI
                 agents read by 77%, won two hackathons, passed 1,700 downloads and been presented at an
                 IEEE conference.
               </p>
-              <div className="actions">
+              <div className="actions" data-reveal="rise">
                 <a className="button" href="#results">
                   See the results
                 </a>
                 <CopyButton className="button button-light" text={PROFILE.email} label="Copy my email" />
               </div>
             </div>
-            <img
-              className="hero-portrait"
+            <PixelPortrait
               src={portrait}
               alt="Pixel art portrait of Manoj in headphones, black hoodie and pixel sunglasses"
-              width={1024}
-              height={1024}
-              fetchPriority="high"
             />
           </section>
 
-          <section id="results" className="results">
+          <section id="results" className="results" data-edge>
             <div className="wrap results-layout">
               <div className="results-head">
-                <h2>Problems I've solved</h2>
-                <p className="lede">
+                <h2 data-reveal="pixels">Problems I've solved</h2>
+                <p className="lede" data-reveal="rise">
                   Different fields, same habit. I find the real problem, build the answer and put it in
                   front of people.
                 </p>
@@ -165,10 +169,12 @@ export function App() {
               <ul>
                 {RESULTS.map((r) => (
                   <li key={r.entry.id}>
-                    <a href={`#${r.entry.id}`}>
+                    <a href={`#${r.entry.id}`} data-reveal="rise">
                       <span className="result-problem">{r.problem}</span>
                       <span className="result-name">{r.entry.name}</span>
-                      <span className="result-outcome">{r.result}</span>
+                      <span className="result-outcome" data-count={/^\d/.test(r.result) || undefined}>
+                        {r.result}
+                      </span>
                     </a>
                   </li>
                 ))}
@@ -176,11 +182,11 @@ export function App() {
             </div>
           </section>
 
-          <section id={LATTICE.id} className="lattice">
+          <section id={LATTICE.id} className="lattice" data-edge>
             <div className="wrap">
               <div className="lattice-head">
-                <h2>Lattice</h2>
-                <p className="lede">
+                <h2 data-reveal="pixels">Lattice</h2>
+                <p className="lede" data-reveal="rise">
                   Ask an agent to fix one function and it reads the whole file. Most of that is function
                   bodies it never needed. Lattice hands over the signatures instead.
                 </p>
@@ -204,7 +210,7 @@ export function App() {
             </div>
           </section>
 
-          <div className="paper">
+          <div className="paper" data-edge>
             <div className="wrap">
               <Project
                 entry={FORT}
@@ -292,19 +298,19 @@ export function App() {
             </div>
           </div>
 
-          <section id="shipped-work" className="work">
+          <section id="shipped-work" className="work" data-edge>
             <div className="wrap">
-              <h2>Work</h2>
+              <h2 data-reveal="pixels">Work</h2>
               {JOBS.map(({ entry, roles }) => (
                 <article key={entry.id} id={entry.id} className="job">
                   <div>
-                    <h3>{entry.name}</h3>
+                    <h3 data-reveal="pixels">{entry.name}</h3>
                     <p className="stack">{entry.stack}</p>
                     <Links entry={entry} />
                   </div>
                   <div className="job-roles">
                     {roles.map((r) => (
-                      <div key={r.title}>
+                      <div key={r.title} data-reveal="rise">
                         <h4>{r.title}</h4>
                         <p className="job-dates">{r.dates}</p>
                         <p>{r.text}</p>
@@ -315,7 +321,7 @@ export function App() {
               ))}
               <dl className="credentials">
                 {CREDENTIALS.map((c) => (
-                  <div key={c.label}>
+                  <div key={c.label} data-reveal="rise">
                     <dt>{c.label}</dt>
                     <dd>{c.text}</dd>
                   </div>
@@ -324,7 +330,7 @@ export function App() {
             </div>
           </section>
 
-          <div className="paper">
+          <div className="paper" data-edge>
             <div className="wrap">
               <div className="briefs">
                 <Brief entry={MEDCHAIN}>
@@ -340,7 +346,7 @@ export function App() {
 
               <dl className="toolbox" aria-label="What I work with">
                 {TOOLBOX.map((t) => (
-                  <div key={t.label}>
+                  <div key={t.label} data-reveal="rise">
                     <dt>{t.label}</dt>
                     <dd>{t.items}</dd>
                   </div>
@@ -349,9 +355,9 @@ export function App() {
             </div>
           </div>
 
-          <section id="contact" className="contact">
+          <section id="contact" className="contact" data-edge>
             <div className="wrap">
-              <h2>Have a problem worth solving?</h2>
+              <h2 data-reveal="pixels">Have a problem worth solving?</h2>
               <CopyButton className="email" text={PROFILE.email} label={PROFILE.email} />
               <ul>
                 {PROFILE.links.map((l) => (
@@ -375,7 +381,7 @@ function Project({ entry, body, children }: { entry: Entry; body: ReactNode; chi
   return (
     <section id={entry.id} className="project">
       <div className="project-copy">
-        <h2>{entry.name}</h2>
+        <h2 data-reveal="pixels">{entry.name}</h2>
         {body}
         <p className="stack">{entry.stack}</p>
         <Links entry={entry} />
@@ -388,7 +394,7 @@ function Project({ entry, body, children }: { entry: Entry; body: ReactNode; chi
 function Brief({ entry, children }: { entry: Entry; children: ReactNode }) {
   return (
     <section id={entry.id} className="brief">
-      <h2>{entry.name}</h2>
+      <h2 data-reveal="pixels">{entry.name}</h2>
       <p className="brief-line">{entry.line}</p>
       <p>{children}</p>
       <p className="stack">{entry.stack}</p>
@@ -427,10 +433,12 @@ function CopyButton({ text, label, className = 'icon-button', iconOnly }: CopyPr
     return () => window.clearTimeout(id);
   }, [state]);
 
-  const copy = async () => {
+  const copy = async (e: MouseEvent<HTMLButtonElement>) => {
+    const button = e.currentTarget;
     try {
       await navigator.clipboard.writeText(text);
       setState('copied');
+      burst(button);
     } catch {
       setState('failed');
     }

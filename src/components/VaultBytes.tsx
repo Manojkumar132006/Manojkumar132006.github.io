@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { VAULT_FIELDS } from '../data/content';
 
 const BYTES = Array.from({ length: 72 }, (_, i) =>
@@ -11,12 +11,13 @@ export function VaultBytes() {
 
   return (
     <div className="vault">
-      <div className="vault-grid" aria-hidden="true">
+      <div className="vault-grid" data-reveal="figure" aria-hidden="true">
         {BYTES.map((f, i) => (
           <span
             key={i}
             data-on={f === active || undefined}
             data-odd={f % 2 === 1 || undefined}
+            style={{ '--wait': `${i * 9}ms` } as CSSProperties}
             onPointerEnter={() => setActive(f)}
             onClick={() => setActive(f)}
           />

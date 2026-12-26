@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
+import { noise } from '../motion/pixels';
 
 const GUARDIANS = ['Your mother', 'A close friend', 'Your mentor'];
 /** Fort allows up to three guardians and any threshold. Its own tests use two of three. */
@@ -12,6 +13,28 @@ const KEY = [
   '##..##....##.##.',
   '.####.....##.##.',
 ];
+
+/** Each pixel of the key, and where it flies in from when a key is made. */
+const PIXELS = (() => {
+  const random = noise(3);
+  return KEY.flatMap((row, y) =>
+    [...row].flatMap((c, x) =>
+      c === '#'
+        ? [
+            {
+              x,
+              y,
+              style: {
+                '--from-x': `${(random() - 0.5) * 9}px`,
+                '--from-y': `${(random() - 0.5) * 8}px`,
+                '--wait': `${Math.round(x * 16 + random() * 120)}ms`,
+              } as CSSProperties,
+            },
+          ]
+        : [],
+    ),
+  );
+})();
 
 /** The recovery rules from Fort's identity program: one vote per guardian, then the key rotates. */
 export function GuardianRecovery() {
@@ -32,11 +55,11 @@ export function GuardianRecovery() {
   return (
     <div className="guard-demo">
       <div className="guard">
-        <div className="guard-id" data-state={restored ? 'restored' : lost ? 'lost' : 'held'}>
+        <div className="guard-id" data-reveal="figure" data-state={restored ? 'restored' : lost ? 'lost' : 'held'}>
           <svg key={restored ? 'new' : 'old'} viewBox="0 0 16 6" shapeRendering="crispEdges" aria-hidden="true">
-            {KEY.flatMap((row, y) =>
-              [...row].map((c, x) => (c === '#' ? <rect key={`${x} ${y}`} x={x} y={y} width={1} height={1} /> : null)),
-            )}
+            {PIXELS.map((p) => (
+              <rect key={`${p.x} ${p.y}`} x={p.x} y={p.y} width={1} height={1} style={p.style} />
+            ))}
           </svg>
           <dl>
             <div>
