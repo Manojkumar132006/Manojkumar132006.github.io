@@ -1,534 +1,456 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, MotionConfig, motion, useScroll, useSpring } from 'motion/react';
-import { ArrowRight, Command, Copy, Menu, Moon, Search, Sun, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
+import { ArrowUpRight, Check, Copy } from 'lucide-react';
+import portrait from './assets/portrait.webp';
+import { ContextField } from './components/ContextField';
+import { GuardianRecovery } from './components/GuardianRecovery';
+import { LuckCurve } from './components/LuckCurve';
+import { RangeGrid } from './components/RangeGrid';
+import { SieveDemo } from './components/SieveDemo';
+import { SkimView } from './components/SkimView';
+import { SpindleRun } from './components/SpindleRun';
+import { VaultBytes } from './components/VaultBytes';
 import {
+  BLIP,
+  DOPPIO,
+  FIELDS,
+  FORT,
+  JOBS,
+  LATTICE,
+  MEDCHAIN,
+  NAV,
   PROFILE,
-  PROJECTS,
-  TELEMETRY_METRICS,
-  type ProjectCategory,
-  type ProjectItem,
-} from './data/portfolio';
-import { AvatarCard } from './components/AvatarCard';
-import { TerminalSwitcher } from './components/TerminalSwitcher';
-import { SystemsSection } from './components/SystemsSection';
-import { ExperienceSection } from './components/ExperienceSection';
-import { ResearchSection } from './components/ResearchSection';
-import { StackSection } from './components/StackSection';
-import { SpecModal } from './components/SpecModal';
-import { CommandPalette, type PaletteCommand } from './components/CommandPalette';
-import { playChipBlip } from './utils/synthAudio';
+  RANGE_MONTHS,
+  REST,
+  SIEVE,
+  SPINDLE,
+  TOOLBOX,
+  TRADING,
+  VADA,
+  VJ,
+  type Entry,
+  type View,
+} from './data/content';
 
-const NAV_ITEMS = [
-  { id: 'systems', label: 'Modules' },
-  { id: 'experience', label: 'Experience' },
-  { id: 'research', label: 'Research' },
-  { id: 'stack', label: 'Stack' },
-  { id: 'contact', label: 'Contact' },
-];
+const INSTALL = 'brew install Manojkumar132006/tap/lattice';
 
-const THEME_KEY = 'mkl_portfolio_theme';
+const readView = (): View =>
+  new URLSearchParams(window.location.search).get('view') === 'skim' ? 'skim' : 'full';
+
+/** Counts words in an element, including while it is hidden. */
+function countWords(el: Element | null): number {
+  if (!el) return 0;
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let n = 0;
+  while (walker.nextNode()) n += (walker.currentNode.textContent ?? '').split(/\s+/).filter(Boolean).length;
+  return n;
+}
 
 export function App() {
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
-    const saved = localStorage.getItem(THEME_KEY);
-    return saved === 'light' ? 'light' : 'dark';
-  });
-  const [sfxEnabled, setSfxEnabled] = useState(false);
-  const [activeNav, setActiveNav] = useState('');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [activeFilter, setActiveFilter] = useState<ProjectCategory>('all');
-  const [inspectedProject, setInspectedProject] = useState<ProjectItem | null>(null);
-  const [paletteOpen, setPaletteOpen] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimer = useRef<number | undefined>(undefined);
-
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, { stiffness: 280, damping: 32, restDelta: 0.001 });
-
-  const showToast = useCallback((message: string) => {
-    setToast(message);
-    window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 2400);
-  }, []);
+  const [view, setView] = useState<View>(readView);
+  const [words, setWords] = useState<{ full: number; skim: number } | null>(null);
+  const fullRef = useRef<HTMLDivElement>(null);
+  const skimRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem(THEME_KEY, theme);
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'light' ? '#e4e9f2' : '#080a0f');
-  }, [theme]);
-
-  const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next = prev === 'dark' ? 'light' : 'dark';
-      playChipBlip(sfxEnabled, next === 'light' ? 720 : 440, 0.05);
-      showToast(`Console bench: ${next}`);
-      return next;
+    setWords({
+      full: countWords(fullRef.current),
+      skim: countWords(skimRef.current?.querySelector('.skim-list') ?? null),
     });
-  }, [sfxEnabled, showToast]);
-
-  const toggleSfx = useCallback(() => {
-    setSfxEnabled((prev) => {
-      const next = !prev;
-      if (next) playChipBlip(true, 660, 0.06);
-      showToast(next ? '8-bit synth SFX enabled' : '8-bit synth SFX muted');
-      return next;
-    });
-  }, [showToast]);
-
-  const copyEmail = useCallback(async () => {
-    playChipBlip(sfxEnabled, 620, 0.045);
-    try {
-      await navigator.clipboard.writeText(PROFILE.email);
-      showToast(`Copied ${PROFILE.email}`);
-    } catch {
-      showToast(PROFILE.email);
-    }
-  }, [sfxEnabled, showToast]);
-
-  const scrollTo = useCallback((id: string) => {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
   }, []);
 
   useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setPaletteOpen((o) => !o);
-      }
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    const sync = () => setView(readView());
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
   }, []);
 
-  useEffect(() => {
-    const sections = NAV_ITEMS.map((item) => document.getElementById(item.id)).filter(
-      Boolean
-    ) as HTMLElement[];
-
-    function handleScroll() {
-      if (window.scrollY < 160) {
-        setActiveNav('');
-      }
-    }
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    if (!sections.length || !('IntersectionObserver' in window)) {
-      return () => window.removeEventListener('scroll', handleScroll);
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (window.scrollY < 160) return;
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setActiveNav(entry.target.id);
-          }
-        });
-      },
-      { rootMargin: '-35% 0px -55% 0px' }
-    );
-    sections.forEach((sec) => observer.observe(sec));
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-      observer.disconnect();
+  const show = useCallback((next: View, anchor?: string) => {
+    const apply = () => {
+      flushSync(() => setView(next));
+      const url = new URL(window.location.href);
+      if (next === 'skim') url.searchParams.set('view', 'skim');
+      else url.searchParams.delete('view');
+      url.hash = anchor ?? '';
+      window.history.pushState(null, '', url);
+      const target = anchor ? document.getElementById(anchor) : null;
+      if (target) target.scrollIntoView({ block: 'start', behavior: 'instant' });
+      else window.scrollTo({ top: 0, behavior: 'instant' });
     };
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (document.startViewTransition && !still) document.startViewTransition(apply);
+    else apply();
   }, []);
 
-  const commands = useMemo<PaletteCommand[]>(() => {
-    const findProj = (id: string) => PROJECTS.find((p) => p.id === id) ?? null;
-    return [
-      { label: 'Jump to Console Modules', hint: '#systems', run: () => scrollTo('systems') },
-      { label: 'Jump to Experience Track', hint: '#experience', run: () => scrollTo('experience') },
-      { label: 'Jump to Research & Honors', hint: '#research', run: () => scrollTo('research') },
-      { label: 'Jump to Technical Stack', hint: '#stack', run: () => scrollTo('stack') },
-      {
-        label: 'Filter: AI & Tooling',
-        hint: 'filter',
-        run: () => {
-          scrollTo('systems');
-          setActiveFilter('ai');
-        },
-      },
-      {
-        label: 'Filter: Product & Full-Stack',
-        hint: 'filter',
-        run: () => {
-          scrollTo('systems');
-          setActiveFilter('fullstack');
-        },
-      },
-      {
-        label: 'Filter: Systems & CLI',
-        hint: 'filter',
-        run: () => {
-          scrollTo('systems');
-          setActiveFilter('systems');
-        },
-      },
-      {
-        label: 'Inspect Lattice Schematic',
-        hint: 'modal',
-        run: () => setInspectedProject(findProj('lattice')),
-      },
-      {
-        label: 'Inspect Spindle Schematic',
-        hint: 'modal',
-        run: () => setInspectedProject(findProj('spindle')),
-      },
-      {
-        label: 'Inspect Sieve Schematic',
-        hint: 'modal',
-        run: () => setInspectedProject(findProj('sieve')),
-      },
-      { label: `Copy Email (${PROFILE.email})`, hint: 'clipboard', run: copyEmail },
-      { label: 'Toggle 8-Bit Synth SFX', hint: 'audio', run: toggleSfx },
-      { label: 'Toggle Light / Dark Bench', hint: 'theme', run: toggleTheme },
-      {
-        label: 'Open GitHub Profile',
-        hint: 'external',
-        run: () => window.open(PROFILE.links.github, '_blank', 'noopener'),
-      },
-      {
-        label: 'Open LinkedIn Profile',
-        hint: 'external',
-        run: () => window.open(PROFILE.links.linkedin, '_blank', 'noopener'),
-      },
-    ];
-  }, [copyEmail, scrollTo, toggleSfx, toggleTheme]);
+  const skim = view === 'skim';
 
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
 
-      <motion.div className="scroll-progress" style={{ scaleX }} aria-hidden="true" />
-
-      <header className="topbar">
-        <div className="container topbar-inner">
-          <a href="#top" className="brand" aria-label="Manoj Kumar Lakkala home">
-            <img src="./avatar.png" alt="" className="brand-avatar" width={32} height={32} />
-            <span className="brand-name">Manoj Kumar</span>
-            <span className="brand-handle">{PROFILE.handle}</span>
+      <header className="bar">
+        <nav aria-label="Main">
+          <a
+            className="bar-home"
+            href="#overview"
+            onClick={(e) => {
+              if (!skim) return;
+              e.preventDefault();
+              show('full');
+            }}
+          >
+            <img src={portrait} alt="" width={32} height={32} />
+            <span>Manoj</span>
           </a>
-
-          <nav className="nav" aria-label="Primary">
-            {NAV_ITEMS.map((item) => (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                className={`nav-link ${activeNav === item.id ? 'active' : ''}`}
-              >
-                {item.label}
-                {activeNav === item.id && (
-                  <motion.span
-                    layoutId="nav-indicator"
-                    className="nav-indicator"
-                    transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                  />
-                )}
-              </a>
-            ))}
-          </nav>
-
-          <div className="topbar-actions">
-            <button
-              type="button"
-              className="cmd-trigger"
-              onClick={() => {
-                playChipBlip(sfxEnabled, 600, 0.04);
-                setPaletteOpen(true);
-              }}
-              aria-label="Open command palette"
-            >
-              <Search size={15} className="cmd-search-icon" />
-              <Command size={14} className="cmd-kbd cmd-desktop-only" />
-              <span className="cmd-kbd cmd-desktop-only">K</span>
-              <span className="cmd-label">Quick Jump</span>
+          {!skim && (
+            <ul>
+              {NAV.map((n) => (
+                <li key={n.id}>
+                  <a href={`#${n.id}`}>{n.label}</a>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="segmented" role="group" aria-label="Page length">
+            <button type="button" aria-pressed={!skim} onClick={() => skim && show('full')}>
+              Full
             </button>
-
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={(e) => {
-                toggleTheme();
-                e.currentTarget.blur();
-              }}
-              aria-label="Toggle color theme"
-              title="Toggle light/dark console bench"
-            >
-              {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
-            </button>
-
-            <button
-              type="button"
-              className="icon-btn menu-toggle"
-              onClick={() => setMobileMenuOpen((o) => !o)}
-              aria-label="Toggle navigation menu"
-              aria-expanded={mobileMenuOpen}
-            >
-              {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+            <button type="button" aria-pressed={skim} onClick={() => !skim && show('skim')}>
+              Skim
             </button>
           </div>
-        </div>
-
-        <AnimatePresence>
-          {mobileMenuOpen && (
-            <motion.div
-              className="mobile-nav"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.2 }}
-            >
-              {NAV_ITEMS.map((item) => (
-                <a
-                  key={item.id}
-                  href={`#${item.id}`}
-                  className="mobile-nav-link"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  {item.label}
-                </a>
-              ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
+        </nav>
       </header>
 
-      <main id="main">
-        <section className="hero" id="top">
-          <div className="container">
-            <div className="hero-grid">
-              <motion.div
-                className="hero-content"
-                initial={{ opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <h1 className="hero-title">
-                  Manoj Kumar <span className="accent-text">Lakkala</span>
-                </h1>
+      <main id="main" tabIndex={-1}>
+        <div ref={skimRef} hidden={!skim}>
+          <SkimView words={words} onOpen={(id) => show('full', id)} />
+        </div>
 
-                <p className="hero-subtitle">
-                  <strong className="lead-em">Product engineer</strong> building{' '}
-                  <strong className="lead-em">AI-native developer tools</strong>,{' '}
-                  <strong className="lead-em">fault-tolerant backend platforms</strong>, and
-                  full-stack products from zero to launch.
-                </p>
-
-                <p className="hero-bio">
-                  Product Engineer at <strong>Upsure AI</strong> (shipping insurance microservices,
-                  a full-stack Chrome extension, and GLiNER extraction pipelines) and former CTO at{' '}
-                  <strong>BandiWala</strong> (zero to 1,700+ Play Store downloads at 4.7 stars in
-                  under two months). Peer-reviewed <strong>IEEE ICMACC 2026</strong> author.
-                </p>
-
-                <div className="hero-cta-row">
-                  <motion.a
-                    href="#systems"
-                    className="btn btn-primary"
-                    whileHover={{ y: -2 }}
-                    whileTap={{ y: 2 }}
-                    onClick={() => playChipBlip(sfxEnabled, 580, 0.04)}
-                  >
-                    <span>Explore Modules</span>
-                    <ArrowRight size={16} />
-                  </motion.a>
-
-                  <motion.button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={copyEmail}
-                    whileHover={{ y: -2 }}
-                    whileTap={{ y: 2 }}
-                  >
-                    <Copy size={15} />
-                    <span>Copy Email</span>
-                  </motion.button>
-
-                  <div className="social-pills">
-                    <motion.a
-                      href={PROFILE.links.github}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="social-pill"
-                      aria-label="GitHub profile"
-                      whileHover={{ y: -2 }}
-                      whileTap={{ y: 2 }}
-                    >
-                      GitHub
-                    </motion.a>
-                    <motion.a
-                      href={PROFILE.links.linkedin}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="social-pill"
-                      aria-label="LinkedIn profile"
-                      whileHover={{ y: -2 }}
-                      whileTap={{ y: 2 }}
-                    >
-                      LinkedIn
-                    </motion.a>
-                    <motion.a
-                      href={PROFILE.links.x}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="social-pill"
-                      aria-label="X profile"
-                      whileHover={{ y: -2 }}
-                      whileTap={{ y: 2 }}
-                    >
-                      X
-                    </motion.a>
-                  </div>
-                </div>
-              </motion.div>
-
-              <div className="hero-stage">
-                <AvatarCard sfxEnabled={sfxEnabled} onToggleSfx={toggleSfx} />
-                <TerminalSwitcher sfxEnabled={sfxEnabled} />
+        <div ref={fullRef} hidden={skim}>
+          <section id="overview" className="hero">
+            <div className="hero-copy">
+              <h1>I learn the field, then build the thing.</h1>
+              <p>
+                I'm {PROFILE.name}, a polymath and problem solver in Hyderabad. So far that covers tools
+                for AI agents, digital identity, trading research, insurance software and a paper on
+                health records.
+              </p>
+              <div className="actions">
+                <a className="button" href="#range">
+                  See the range
+                </a>
+                <CopyButton className="button button-light" text={PROFILE.email} label="Copy my email" />
               </div>
             </div>
+            <img
+              className="hero-portrait"
+              src={portrait}
+              alt="Pixel art portrait of Manoj in headphones, black hoodie and pixel sunglasses"
+              width={1024}
+              height={1024}
+              fetchPriority="high"
+            />
+          </section>
 
-            <div className="hero-metrics">
-              {TELEMETRY_METRICS.map((metric, idx) => (
-                <motion.div
-                  key={metric.label}
-                  className="synth-chassis metric-tile"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.35, delay: 0.16 + idx * 0.05 }}
-                  whileHover={{ y: -2 }}
-                >
-                  <div className="oled-screen">
-                    <div className="oled-top">
-                      <span className="metric-value">{metric.value}</span>
-                      <span
-                        className={`led-dot ${idx % 2 === 0 ? 'led-amber' : 'led-cobalt'}`}
-                        aria-hidden="true"
-                      />
-                    </div>
-                    <div className={`metric-label ${idx % 2 === 0 ? 'label-amber' : 'label-cobalt'}`}>
-                      {metric.label}
-                    </div>
-                    <div className="metric-sub">{metric.detail}</div>
+          <section id="range" className="range">
+            <div className="wrap">
+              <div className="range-head">
+                <h2>
+                  {FIELDS.length} fields in {RANGE_MONTHS} months
+                </h2>
+                <p className="lede">
+                  A filled square is a month I wrote code, held a role or gave a talk in that field.
+                </p>
+              </div>
+              <RangeGrid />
+            </div>
+          </section>
+
+          <section id={LATTICE.id} className="lattice">
+            <div className="wrap">
+              <div className="lattice-head">
+                <h2>Lattice</h2>
+                <p className="lede">
+                  Ask an agent to fix one function and it reads the whole file. Most of that is function
+                  bodies it never needed. Lattice hands over the signatures instead.
+                </p>
+              </div>
+              <ContextField />
+              <div className="lattice-foot">
+                <p>
+                  Those are the four files that make up Lattice's own parser. The public benchmark
+                  covers 36 files and cuts them by 77%, from 61,583 tokens to 14,314. Several agents can
+                  work at once: formatting changes never conflict, and code that fails its checks is
+                  blocked.
+                </p>
+                <div>
+                  <div className="install">
+                    <code tabIndex={0}>{INSTALL}</code>
+                    <CopyButton text={INSTALL} label="Copy" iconOnly />
                   </div>
-                </motion.div>
+                  <Links entry={LATTICE} />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <div className="paper">
+            <div className="wrap">
+              <Project
+                entry={FORT}
+                body={
+                  <>
+                    <p>
+                      Lose a seed phrase and the wallet is gone for good. Fort has no seed phrase. You sign
+                      in with your face or fingerprint, and people you trust can move your identity to a
+                      new key.
+                    </p>
+                    <p>It has 57 integration tests and runs on Solana's test network.</p>
+                  </>
+                }
+              >
+                <GuardianRecovery />
+              </Project>
+
+              <Project
+                entry={TRADING}
+                body={
+                  <>
+                    <p>
+                      I built an intraday momentum strategy on the S&P 500, then ran it unchanged on the
+                      Nasdaq 100 and the Dow. Over 1,305 backtested trades it made 100 R after slippage.
+                    </p>
+                    <p>Backtests flatter whoever wrote them, so I hold each result up against plain luck.</p>
+                  </>
+                }
+              >
+                <LuckCurve />
+              </Project>
+
+              <Project
+                entry={DOPPIO}
+                body={
+                  <>
+                    <p>
+                      Deposit staked SOL, spend up to 70% of its value, and let the yield clear the
+                      balance.
+                    </p>
+                    <p>
+                      The program is under 20 KB with 28 tests passing. This is one customer's entire
+                      account: 72 bytes, read in place.
+                    </p>
+                  </>
+                }
+              >
+                <VaultBytes />
+              </Project>
+
+              <Project
+                entry={SIEVE}
+                body={
+                  <>
+                    <p>
+                      A scanner for folders, Docker images and web pages. It looks for leaked keys, and
+                      it would be a poor joke if it leaked them too.
+                    </p>
+                    <p>
+                      So secrets are masked on your machine first, and every request is signed. It won the
+                      TCS Tech Hackathon 2026.
+                    </p>
+                  </>
+                }
+              >
+                <SieveDemo />
+              </Project>
+
+              <Project
+                entry={SPINDLE}
+                body={
+                  <>
+                    <p>
+                      Novelists keep their world in Obsidian. Spindle reads the vault, proposes what
+                      could happen next, and cites the notes it used.
+                    </p>
+                    <p>
+                      The rules are checked by plain Python, not by the model. Dead characters stay dead.
+                    </p>
+                  </>
+                }
+              >
+                <SpindleRun />
+              </Project>
+            </div>
+          </div>
+
+          <section id="shipped-work" className="work">
+            <div className="wrap">
+              <h2>Work</h2>
+              {JOBS.map(({ entry, roles }) => (
+                <article key={entry.id} id={entry.id} className="job">
+                  <div>
+                    <h3>{entry.name}</h3>
+                    <p className="stack">{entry.stack}</p>
+                    <Links entry={entry} />
+                  </div>
+                  <div className="job-roles">
+                    {roles.map((r) => (
+                      <div key={r.title}>
+                        <h4>{r.title}</h4>
+                        <p className="job-dates">{r.dates}</p>
+                        <p>{r.text}</p>
+                      </div>
+                    ))}
+                  </div>
+                </article>
               ))}
             </div>
-          </div>
-        </section>
+          </section>
 
-        <SystemsSection
-          activeFilter={activeFilter}
-          onFilterChange={setActiveFilter}
-          onInspectSpec={setInspectedProject}
-          sfxEnabled={sfxEnabled}
-        />
-
-        <ExperienceSection />
-
-        <ResearchSection />
-
-        <StackSection />
-
-        <section className="section" id="contact">
-          <div className="container">
-            <motion.div
-              className="synth-chassis contact-box"
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{ duration: 0.45 }}
-            >
-              <span className="chassis-screw tl" aria-hidden="true" />
-              <span className="chassis-screw tr" aria-hidden="true" />
-              <span className="chassis-screw bl" aria-hidden="true" />
-              <span className="chassis-screw br" aria-hidden="true" />
-
-              <div className="contact-left">
-                <h2>Let&rsquo;s build products that ship cleanly.</h2>
-                <p>
-                  Open to high-ownership product engineering, AI infrastructure, and full-stack
-                  systems roles.
-                </p>
+          <div className="paper">
+            <div className="wrap">
+              <div className="trio">
+                <Brief entry={MEDCHAIN}>
+                  I co-wrote it and presented it in Hyderabad in November 2026, guided by Dr. Ankit Gangwal
+                  of IIIT Hyderabad. Members vote on insurance claims, and approved ones are paid
+                  automatically.
+                </Brief>
+                <Brief entry={BLIP}>
+                  Built with one teammate. It matches students by how they answer its questions, then the
+                  group votes on where to meet.
+                </Brief>
+                <Brief entry={VADA}>
+                  It looks up contract functions for you, remembers your keys by number, and deploys to a
+                  local node, a testnet or mainnet.
+                </Brief>
               </div>
-              <div className="contact-actions">
-                <motion.a
-                  href={`mailto:${PROFILE.email}`}
-                  className="btn btn-primary"
-                  whileHover={{ y: -2 }}
-                  whileTap={{ y: 2 }}
-                >
-                  {PROFILE.email}
-                </motion.a>
-                <motion.button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={copyEmail}
-                  whileHover={{ y: -2 }}
-                  whileTap={{ y: 2 }}
-                >
-                  Copy Address
-                </motion.button>
-              </div>
-            </motion.div>
-          </div>
-        </section>
-      </main>
 
-      <footer className="footer">
-        <div className="container footer-inner">
-          <p>
-            &copy; 2026 {PROFILE.name} · {PROFILE.location}
-          </p>
-          <div className="footer-links">
-            <a href={PROFILE.links.github} target="_blank" rel="noopener noreferrer">
-              GitHub
-            </a>
-            <a href={PROFILE.links.linkedin} target="_blank" rel="noopener noreferrer">
-              LinkedIn
-            </a>
-            <a href={PROFILE.links.x} target="_blank" rel="noopener noreferrer">
-              X ({PROFILE.handle})
-            </a>
-            <a href={PROFILE.links.bandiwala} target="_blank" rel="noopener noreferrer">
-              BandiWala
-            </a>
+              <section id={VJ.id} className="rest">
+                <h2>The rest of it</h2>
+                <dl>
+                  {REST.map((r) => (
+                    <div key={r.label}>
+                      <dt>{r.label}</dt>
+                      <dd>{r.text}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+
+              <dl className="toolbox" aria-label="What I work with">
+                {TOOLBOX.map((t) => (
+                  <div key={t.label}>
+                    <dt>{t.label}</dt>
+                    <dd>{t.items}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
           </div>
+
+          <section id="contact" className="contact">
+            <div className="wrap">
+              <h2>Have a problem from a field I haven't tried?</h2>
+              <CopyButton className="email" text={PROFILE.email} label={PROFILE.email} />
+              <ul>
+                {PROFILE.links.map((l) => (
+                  <li key={l.label}>
+                    <a href={l.href} target="_blank" rel="noreferrer">
+                      {l.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <img className="contact-portrait" src={portrait} alt="" width={1024} height={610} loading="lazy" />
+          </section>
         </div>
-      </footer>
-
-      <SpecModal
-        project={inspectedProject}
-        onClose={() => setInspectedProject(null)}
-        onNotify={showToast}
-      />
-      <CommandPalette
-        open={paletteOpen}
-        commands={commands}
-        onClose={() => setPaletteOpen(false)}
-      />
-
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            className="toast"
-            role="status"
-            aria-live="polite"
-            initial={{ opacity: 0, y: 14, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.96 }}
-            transition={{ duration: 0.18 }}
-          >
-            {toast}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </MotionConfig>
+      </main>
+    </>
   );
 }
-export default App;
+
+function Project({ entry, body, children }: { entry: Entry; body: ReactNode; children: ReactNode }) {
+  return (
+    <section id={entry.id} className="project">
+      <div className="project-copy">
+        <h2>{entry.name}</h2>
+        {body}
+        <p className="stack">{entry.stack}</p>
+        <Links entry={entry} />
+      </div>
+      <div className="project-demo">{children}</div>
+    </section>
+  );
+}
+
+function Brief({ entry, children }: { entry: Entry; children: ReactNode }) {
+  return (
+    <section id={entry.id} className="brief">
+      <h2>{entry.name}</h2>
+      <p className="brief-line">{entry.line}</p>
+      <p>{children}</p>
+      <p className="stack">{entry.stack}</p>
+      <Links entry={entry} />
+    </section>
+  );
+}
+
+function Links({ entry }: { entry: Entry }) {
+  if (!entry.links.length) return null;
+  return (
+    <p className="links">
+      {entry.links.map((l) => (
+        <a key={l.href} href={l.href} target="_blank" rel="noreferrer">
+          {l.label}
+          <ArrowUpRight size={16} aria-hidden="true" />
+        </a>
+      ))}
+    </p>
+  );
+}
+
+interface CopyProps {
+  text: string;
+  label: string;
+  className?: string;
+  iconOnly?: boolean;
+}
+
+function CopyButton({ text, label, className = 'icon-button', iconOnly }: CopyProps) {
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
+
+  useEffect(() => {
+    if (state === 'idle') return;
+    const id = window.setTimeout(() => setState('idle'), 2000);
+    return () => window.clearTimeout(id);
+  }, [state]);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setState('copied');
+    } catch {
+      setState('failed');
+    }
+  };
+
+  const said = state === 'copied' ? 'Copied' : state === 'failed' ? text : label;
+  return (
+    <button type="button" className={className} onClick={copy} aria-label={iconOnly ? `${label} ${text}` : undefined}>
+      {iconOnly ? null : (
+        // Both labels share one grid cell, so the button never changes width.
+        <span className="swap">
+          <span aria-hidden={state !== 'idle'} data-on={state === 'idle' || undefined}>{label}</span>
+          <span aria-hidden={state === 'idle'} data-on={state !== 'idle' || undefined}>{state === 'idle' ? 'Copied' : said}</span>
+        </span>
+      )}
+      {state === 'copied' ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
+      <span className="sr-only" role="status">
+        {state === 'copied' ? 'Copied to clipboard' : ''}
+      </span>
+    </button>
+  );
+}
