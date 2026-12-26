@@ -1,0 +1,60 @@
+/* Entrances and figures. Every one of them ends on the page exactly as site.css draws it. */
+
+.hero, .contact { --spark: var(--white); }
+.results, .paper, .lattice { --spark: var(--blue); }
+.work { --spark: var(--ink); }
+
+[data-reveal='pixels'], [data-edge] { position: relative; }
+.pixel-cover { position: absolute; z-index: 2; max-width: none; image-rendering: pixelated; pointer-events: none; }
+.pixel-burst { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
+.pixel-burst i { position: absolute; }
+
+/* Portrait: the image at rest, the canvas while its pixels move */
+
+.hero-portrait img { width: 100%; }
+.hero-portrait canvas { position: absolute; max-width: none; display: none; pointer-events: none; }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .hero-portrait[data-pixels='waiting'] img, .hero-portrait[data-pixels='live'] img { opacity: 0; }
+  .hero-portrait[data-pixels='live'] canvas { display: block; }
+
+  /* Headings and text */
+
+  [data-reveal='pixels']:not([data-seen]), [data-reveal='rise']:not([data-seen]) { opacity: 0; }
+  [data-reveal='rise'][data-seen=''] { animation: rise-in 600ms var(--ease-out) var(--wait, 0ms) backwards; }
+
+  /* Fort: the key forms out of its own pixels */
+
+  .guard-id svg { overflow: visible; }
+  .guard-id:not([data-seen]) rect { opacity: 0; }
+  .guard-id[data-seen] rect { animation: pixel-in 620ms var(--ease-out) var(--wait) backwards; }
+
+  /* Trading: the curve grows from the middle, then the two results land on it */
+
+  .luck-plot i { transform-origin: bottom; }
+  .luck-plot:not([data-seen]) i { transform: scaleY(0); }
+  .luck-plot:not([data-seen]) .luck-mark { opacity: 0; }
+  .luck-plot[data-seen] i { animation: grow 700ms var(--ease-out) var(--wait) backwards; }
+  .luck-plot[data-seen] .luck-mark { animation: land 520ms var(--ease-out) var(--wait) backwards; }
+
+  /* Doppio: 72 bytes, read in order */
+
+  .vault-grid:not([data-seen]) span { opacity: 0; }
+  .vault-grid[data-seen] span { animation: byte-in 260ms var(--ease-out) var(--wait) backwards; }
+}
+
+@keyframes rise-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes pixel-in { from { opacity: 0; transform: translate(var(--from-x), var(--from-y)); } }
+@keyframes grow { from { transform: scaleY(0); } }
+@keyframes land { from { opacity: 0; transform: translateY(-32px); } }
+@keyframes byte-in { from { opacity: 0; transform: scale(0.9); } }
+
+/* Full and Skim: the page folds up a line at a time, and unfolds the same way */
+
+:root[data-fold]::view-transition-old(root), :root[data-fold]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+:root[data-fold='skim']::view-transition-old(root) { z-index: 1; animation: fold 360ms steps(18) forwards; }
+:root[data-fold='full']::view-transition-new(root) { animation: fold 360ms steps(18) reverse both; }
+@keyframes fold { from { clip-path: inset(0); } to { clip-path: inset(0 0 100% 0); } }

@@ -1,6 +1,7 @@
 node_modules/
 dist/
 cook/
+cook-archive/
 tsconfig.tsbuildinfo
 .DS_Store
 *.log
