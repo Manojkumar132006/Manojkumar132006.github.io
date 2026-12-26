@@ -12,6 +12,7 @@ import { SpindleRun } from './components/SpindleRun';
 import { VaultBytes } from './components/VaultBytes';
 import {
   BLIP,
+  CREDENTIALS,
   DOPPIO,
   FORT,
   JOBS,
@@ -19,13 +20,11 @@ import {
   MEDCHAIN,
   NAV,
   PROFILE,
-  REST,
   RESULTS,
   SIEVE,
   SPINDLE,
   TOOLBOX,
   TRADING,
-  VJ,
   type Entry,
   type View,
 } from './data/content';
@@ -314,6 +313,14 @@ export function App() {
                   </div>
                 </article>
               ))}
+              <dl className="credentials">
+                {CREDENTIALS.map((c) => (
+                  <div key={c.label}>
+                    <dt>{c.label}</dt>
+                    <dd>{c.text}</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
           </section>
 
@@ -330,18 +337,6 @@ export function App() {
                   group votes on where to meet.
                 </Brief>
               </div>
-
-              <section id={VJ.id} className="rest">
-                <h2>The rest of it</h2>
-                <dl>
-                  {REST.map((r) => (
-                    <div key={r.label}>
-                      <dt>{r.label}</dt>
-                      <dd>{r.text}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
 
               <dl className="toolbox" aria-label="What I work with">
                 {TOOLBOX.map((t) => (

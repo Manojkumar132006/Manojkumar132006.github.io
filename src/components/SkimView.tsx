@@ -10,7 +10,6 @@ import {
   SPINDLE,
   TRADING,
   UPSURE,
-  VJ,
   type Entry,
 } from '../data/content';
 
@@ -25,7 +24,6 @@ const ENTRIES: Entry[] = [
   BLIP,
   UPSURE,
   BANDIWALA,
-  VJ,
 ];
 
 interface Props {

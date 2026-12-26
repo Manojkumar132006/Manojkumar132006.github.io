@@ -522,9 +522,12 @@ main:focus { outline: none; }
 /* Work */
 
 .work { background: var(--tan); padding-block: clamp(72px, 8.5vw, 128px); }
-.work h2, .rest h2 { font-size: clamp(40px, 4.2vw, 64px); line-height: 1; margin-bottom: clamp(32px, 4vw, 56px); }
+.work h2 { font-size: clamp(40px, 4.2vw, 64px); line-height: 1; margin-bottom: clamp(32px, 4vw, 56px); }
 .job { scroll-margin-top: 88px; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 20px clamp(40px, 6vw, 96px); padding-block: 32px; border-top: 2px solid var(--ink); }
-.job:last-child { padding-bottom: 0; }
+.credentials { display: grid; gap: 12px; padding-top: 32px; border-top: 2px solid var(--ink); }
+.credentials > div { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 2px clamp(40px, 6vw, 96px); }
+.credentials dt { font-size: 20px; line-height: 1.4; font-weight: 550; }
+.credentials dd { margin: 0; line-height: 28px; }
 .job h3 { font: 400 clamp(28px, 2.4vw, 36px) / 1.1 var(--pixel); letter-spacing: -0.02em; margin-bottom: 10px; }
 .work .stack { color: #38260f; }
 .job-roles { display: grid; gap: 28px; }
@@ -541,10 +544,6 @@ main:focus { outline: none; }
 .toolbox dt { font-weight: 650; }
 .toolbox dd { margin: 4px 0 0; color: var(--muted); }
 
-.rest { padding-block: clamp(64px, 7vw, 104px); border-top: 2px solid var(--ink); }
-.rest dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px clamp(32px, 6vw, 96px); }
-.rest dt { font-size: 20px; line-height: 1.4; font-weight: 550; }
-.rest dd { max-width: 34em; margin: 4px 0 0; }
 
 /* Contact */
 
@@ -630,7 +629,7 @@ main:focus { outline: none; }
   .hero p { margin: 20px 0 24px; }
   .hero-portrait { position: relative; right: auto; align-self: center; width: min(100%, 440px); margin: 8px 0 0 5%; }
 
-  .lattice-head, .lattice-foot, .job, .rest dl, .guard { grid-template-columns: minmax(0, 1fr); }
+  .lattice-head, .lattice-foot, .job, .credentials > div, .guard { grid-template-columns: minmax(0, 1fr); }
   .lattice-head { margin-bottom: 32px; }
   .field-canvas { height: 420px; }
   .field-read { flex-wrap: wrap; height: auto; }

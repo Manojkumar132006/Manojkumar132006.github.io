@@ -134,14 +134,6 @@ export const BANDIWALA: Entry = {
   ],
 };
 
-export const VJ: Entry = {
-  id: 'people',
-  name: 'VJ Startups',
-  line: 'President of my college startup club.',
-  stack: 'About 60 people',
-  links: [],
-};
-
 /** The five results with the strongest evidence behind them. Each links to its section. */
 export const RESULTS = [
   { problem: 'AI agents read far more code than they need.', entry: LATTICE, result: '77% fewer tokens' },
@@ -179,31 +171,10 @@ export const JOBS = [
   },
 ];
 
-export const REST = [
-  {
-    label: 'VJ Startups',
-    text: 'President of my college startup club, about 60 people. I set one plan for the season: internships with 10 startup teams, a problem hunt, a 36 hour ideathon and monthly meetups.',
-  },
-  {
-    label: 'Hackathons',
-    text: 'First of 60 finalist teams at Convergence 2K25, a national symposium, in a team of three. Then the TCS Tech Hackathon 2026, with Sieve.',
-  },
-  {
-    label: 'ACM Student Chapter',
-    text: 'Lead contributor to the system that checked in 360 people across two events.',
-  },
-  {
-    label: 'Solana School',
-    text: 'A token vault, a time locked escrow and a transfer rate limiter, built on the Solana Foundation course.',
-  },
-  {
-    label: 'Degree',
-    text: 'B.Tech in Information Technology at VNR VJIET, Hyderabad, 2024 to 2028.',
-  },
-  {
-    label: 'Off the clock',
-    text: 'Kickboxing at state level for Telangana, guitar, singing, and four languages: English, Telugu, Hindi and Kannada.',
-  },
+/** Two lines under the jobs. */
+export const CREDENTIALS = [
+  { label: 'Degree', text: 'B.Tech in Information Technology, VNR VJIET, Hyderabad, 2024 to 2028.' },
+  { label: 'Convergence 2K25', text: 'First of 60 finalist teams at a national hackathon, in a team of three.' },
 ];
 
 export const TOOLBOX = [
