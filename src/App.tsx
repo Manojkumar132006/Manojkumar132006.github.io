@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom';
 import { ArrowUpRight, Check, Copy } from 'lucide-react';
 import portrait from './assets/portrait.webp';
+import { Avatar } from './components/Avatar';
 import { ContextField } from './components/ContextField';
 import { GuardianRecovery } from './components/GuardianRecovery';
 import { LuckCurve } from './components/LuckCurve';
-import { RangeGrid } from './components/RangeGrid';
 import { SieveDemo } from './components/SieveDemo';
 import { SkimView } from './components/SkimView';
 import { SpindleRun } from './components/SpindleRun';
@@ -13,20 +13,18 @@ import { VaultBytes } from './components/VaultBytes';
 import {
   BLIP,
   DOPPIO,
-  FIELDS,
   FORT,
   JOBS,
   LATTICE,
   MEDCHAIN,
   NAV,
   PROFILE,
-  RANGE_MONTHS,
   REST,
+  RESULTS,
   SIEVE,
   SPINDLE,
   TOOLBOX,
   TRADING,
-  VADA,
   VJ,
   type Entry,
   type View,
@@ -132,15 +130,15 @@ export function App() {
         <div ref={fullRef} hidden={skim}>
           <section id="overview" className="hero">
             <div className="hero-copy">
-              <h1>I learn the field, then build the thing.</h1>
+              <h1>I take problems from idea to launch.</h1>
               <p>
-                I'm {PROFILE.name}, a polymath and problem solver in Hyderabad. So far that covers tools
-                for AI agents, digital identity, trading research, insurance software and a paper on
-                health records.
+                I'm {PROFILE.name}, a polymath and problem solver in Hyderabad. My work has cut what AI
+                agents read by 77%, won two hackathons, passed 1,700 downloads and been presented at an
+                IEEE conference.
               </p>
               <div className="actions">
-                <a className="button" href="#range">
-                  See the range
+                <a className="button" href="#results">
+                  See the results
                 </a>
                 <CopyButton className="button button-light" text={PROFILE.email} label="Copy my email" />
               </div>
@@ -155,17 +153,27 @@ export function App() {
             />
           </section>
 
-          <section id="range" className="range">
-            <div className="wrap">
-              <div className="range-head">
-                <h2>
-                  {FIELDS.length} fields in {RANGE_MONTHS} months
-                </h2>
+          <section id="results" className="results">
+            <div className="wrap results-layout">
+              <div className="results-head">
+                <h2>Problems I've solved</h2>
                 <p className="lede">
-                  A filled square is a month I wrote code, held a role or gave a talk in that field.
+                  Different fields, same habit. I find the real problem, build the answer and put it in
+                  front of people.
                 </p>
               </div>
-              <RangeGrid />
+              <Avatar gesture="present" />
+              <ul>
+                {RESULTS.map((r) => (
+                  <li key={r.entry.id}>
+                    <a href={`#${r.entry.id}`}>
+                      <span className="result-problem">{r.problem}</span>
+                      <span className="result-name">{r.entry.name}</span>
+                      <span className="result-outcome">{r.result}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
           </section>
 
@@ -311,7 +319,7 @@ export function App() {
 
           <div className="paper">
             <div className="wrap">
-              <div className="trio">
+              <div className="briefs">
                 <Brief entry={MEDCHAIN}>
                   I co-wrote it and presented it in Hyderabad in November 2026, guided by Dr. Ankit Gangwal
                   of IIIT Hyderabad. Members vote on insurance claims, and approved ones are paid
@@ -320,10 +328,6 @@ export function App() {
                 <Brief entry={BLIP}>
                   Built with one teammate. It matches students by how they answer its questions, then the
                   group votes on where to meet.
-                </Brief>
-                <Brief entry={VADA}>
-                  It looks up contract functions for you, remembers your keys by number, and deploys to a
-                  local node, a testnet or mainnet.
                 </Brief>
               </div>
 
@@ -352,7 +356,7 @@ export function App() {
 
           <section id="contact" className="contact">
             <div className="wrap">
-              <h2>Have a problem from a field I haven't tried?</h2>
+              <h2>Have a problem worth solving?</h2>
               <CopyButton className="email" text={PROFILE.email} label={PROFILE.email} />
               <ul>
                 {PROFILE.links.map((l) => (
@@ -364,7 +368,7 @@ export function App() {
                 ))}
               </ul>
             </div>
-            <img className="contact-portrait" src={portrait} alt="" width={1024} height={610} loading="lazy" />
+            <Avatar gesture="shrug" />
           </section>
         </div>
       </main>

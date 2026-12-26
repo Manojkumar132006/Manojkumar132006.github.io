@@ -10,7 +10,6 @@ import {
   SPINDLE,
   TRADING,
   UPSURE,
-  VADA,
   VJ,
   type Entry,
 } from '../data/content';
@@ -24,7 +23,6 @@ const ENTRIES: Entry[] = [
   SPINDLE,
   MEDCHAIN,
   BLIP,
-  VADA,
   UPSURE,
   BANDIWALA,
   VJ,

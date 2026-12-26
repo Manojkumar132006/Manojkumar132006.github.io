@@ -112,14 +112,6 @@ export const MEDCHAIN: Entry = {
   links: [{ label: 'The conference', href: 'https://icmacc.org/' }],
 };
 
-export const VADA: Entry = {
-  id: 'vada',
-  name: 'Vada',
-  line: 'Menus for Foundry, so nobody has to remember its flags.',
-  stack: 'Go, Foundry',
-  links: [{ label: 'Source', href: gh('Vada') }],
-};
-
 export const UPSURE: Entry = {
   id: 'upsure',
   name: 'Upsure AI',
@@ -150,35 +142,13 @@ export const VJ: Entry = {
   links: [],
 };
 
-/** First month on the range grid. */
-export const RANGE_START = { year: 2025, month: 3 };
-export const RANGE_MONTHS = 22;
-
-export interface Field {
-  field: string;
-  work: string;
-  href: string;
-  /** Inclusive month spans, counted from RANGE_START (0 is March 2025, 21 is December 2026). */
-  spans: [number, number][];
-}
-
-/**
- * A month counts when Manoj committed code to that project, held the role, or
- * gave the talk. Trading has no repo, so its month comes from the dates on its
- * strategy files. Newest field first.
- */
-export const FIELDS: Field[] = [
-  { field: 'Markets', work: 'Trading research', href: 'trading', spans: [[21, 21]] },
-  { field: 'AI agents', work: 'Lattice', href: 'ai-systems', spans: [[20, 21]] },
-  { field: 'Fiction', work: 'Spindle', href: 'spindle', spans: [[20, 20]] },
-  { field: 'Lending', work: 'Doppio', href: 'doppio', spans: [[19, 19]] },
-  { field: 'Identity', work: 'Fort', href: 'fort', spans: [[18, 18]] },
-  { field: 'Security', work: 'Sieve', href: 'sieve', spans: [[17, 17]] },
-  { field: 'Insurance', work: 'Upsure AI', href: 'upsure', spans: [[15, 17]] },
-  { field: 'Healthcare', work: 'MedChain', href: 'broadcast', spans: [[9, 11], [20, 20]] },
-  { field: 'Startups', work: 'VJ Startups', href: 'people', spans: [[7, 21]] },
-  { field: 'Campus life', work: 'Blip', href: 'blip', spans: [[4, 6], [9, 11]] },
-  { field: 'Street food', work: 'BandiWala', href: 'bandiwala', spans: [[0, 18]] },
+/** The five results with the strongest evidence behind them. Each links to its section. */
+export const RESULTS = [
+  { problem: 'AI agents read far more code than they need.', entry: LATTICE, result: '77% fewer tokens' },
+  { problem: 'Passwords and keys leak into code.', entry: SIEVE, result: 'TCS Tech Hackathon winner' },
+  { problem: 'Lose a seed phrase and your wallet is gone.', entry: FORT, result: 'No seed phrase to lose' },
+  { problem: 'Insurers judge the claims they have to pay.', entry: MEDCHAIN, result: 'IEEE conference paper' },
+  { problem: 'Getting street food means walking to the cart.', entry: BANDIWALA, result: '1,700+ downloads' },
 ];
 
 export const JOBS = [

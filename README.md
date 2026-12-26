@@ -15,7 +15,7 @@ npm run preview   # serve the build on :4173
 |---|---|
 | `src/data/content.ts` | Names, links, figures and one-line descriptions |
 | `src/App.tsx` | Page sections and their longer copy |
-| `src/components/RangeGrid.tsx` | Fields by month, from `FIELDS` in `content.ts` |
+| `src/components/Avatar.tsx` | The avatar's two gestures, eight frames each |
 | `src/components/ContextField.tsx` | The Lattice demo: 1,338 lines of real source, folded |
 | `src/components/SpindleRun.tsx` | Spindle's eight agents, step by step |
 | `src/components/SieveDemo.tsx` | Sieve's masking and entropy check, ported from Rust |
